@@ -1,7 +1,7 @@
-
 param(
     [string]$link,
-    [string]$opcao
+    [string]$opcao,
+    [string]$acao = "baixar"
 )
 
 $pastamusic = Join-Path $env:USERPROFILE "Music\yt-dlp"
@@ -10,7 +10,7 @@ $pastavideo = Join-Path $env:USERPROFILE "Videos\yt-dlp"
 New-Item -ItemType Directory -Force -Path $pastamusic | Out-Null
 New-Item -ItemType Directory -Force -Path $pastavideo | Out-Null
 
-# Procura os programas instalados no PATH do Windows
+# Procura os programas instalados no PATH
 $ytDlp = Get-Command "yt-dlp.exe" -ErrorAction SilentlyContinue
 $ffmpeg = Get-Command "ffmpeg.exe" -ErrorAction SilentlyContinue
 $ffprobe = Get-Command "ffprobe.exe" -ErrorAction SilentlyContinue
@@ -20,6 +20,24 @@ if (-not $ytDlp) {
     exit 1
 }
 
+# Consulta apenas o título do vídeo
+if ($acao -eq "titulo") {
+
+    $titulo = & $ytDlp.Source --no-warnings --get-title --no-playlist $link
+    $codigo = $LASTEXITCODE
+
+    if ($codigo -eq 0 -and $titulo) {
+        $titulo = ($titulo | Select-Object -First 1).Trim()
+        Write-Output "TITULO|$titulo"
+        exit 0
+    }
+    else {
+        Write-Output "ERRO_CONSULTA_TITULO"
+        exit 1
+    }
+}
+
+# A partir daqui, são necessários FFmpeg e FFprobe
 if (-not $ffmpeg -or -not $ffprobe) {
     Write-Output "ERRO_FFMPEG_NAO_ENCONTRADO"
     exit 1
